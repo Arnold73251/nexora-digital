@@ -17,14 +17,13 @@ if (menuToggle && nav) {
   });
 }
 
-// Année automatique dans le pied de page
+// Année automatique
 const year = document.querySelector('#year');
-
 if (year) {
   year.textContent = new Date().getFullYear();
 }
 
-// Sélection automatique du service depuis les offres
+// Sélection du service depuis les offres
 document.querySelectorAll('[data-plan]').forEach(link => {
   link.addEventListener('click', () => {
     const select = document.querySelector('#need');
@@ -70,6 +69,7 @@ if (form && feedback) {
         'Nouvelle demande via le site NEXORA Digital';
 
       formData._template = 'table';
+      formData._replyto = formData.email;
 
       const response = await fetch(
         'https://formsubmit.co/ajax/nexoradigital343@gmail.com',
@@ -83,27 +83,39 @@ if (form && feedback) {
         }
       );
 
-      const result = await response.json();
+      let result;
 
-      const succeeded = response.ok &&
-        result &&
-        (result.success === 'true' || result.success === true);
-
-      if (!succeeded) {
-        throw new Error('Envoi non confirmé');
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error(
+          'Le service a renvoyé une réponse illisible.'
+        );
       }
 
-      // Vider les champs uniquement après confirmation
+      if (
+        !response.ok ||
+        !result ||
+        String(result.success) !== 'true'
+      ) {
+        throw new Error(
+          result?.message || 'Le service a refusé la demande.'
+        );
+      }
+
       form.reset();
 
       feedback.textContent =
-        '✓ Votre demande a bien été envoyée ! Merci pour votre confiance. Nous vous répondrons rapidement.';
+        '✓ Votre demande a bien été envoyée ! Merci pour votre confiance.';
 
       feedback.classList.remove('feedback-warning');
 
     } catch (error) {
+      console.error('Erreur formulaire NEXORA :', error);
+
       feedback.textContent =
-        'L’envoi n’a pas pu être confirmé. Vos informations sont conservées. Réessayez dans quelques instants ou contactez-nous à nexoradigital343@gmail.com.';
+        'Erreur : ' + error.message +
+        ' — Vos informations sont conservées. Vous pouvez aussi nous écrire à nexoradigital343@gmail.com.';
 
       feedback.classList.add('feedback-warning');
 
@@ -115,4 +127,3 @@ if (form && feedback) {
     }
   });
 }
-
